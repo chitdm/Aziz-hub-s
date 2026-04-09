@@ -1,0 +1,149 @@
+local Rayfield = loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
+
+local Window = Rayfield:CreateWindow({
+    Name = "Aziz Hub",
+    LoadingTitle = "Aziz Hub",
+    LoadingSubtitle = "Dev Tools",
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "AzizHub",
+        FileName = "Settings"
+    }
+})
+
+Rayfield:Notify({
+    Title = "Aziz Hub",
+    Content = "Loaded ✅",
+    Duration = 4
+})
+
+local Player = game.Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+local function getChar()
+    return Player.Character or Player.CharacterAdded:Wait()
+end
+
+-- VALUES
+local speed = 16
+local jump = 50
+local espEnabled = false
+local noclip = false
+local antiRagdoll = false
+local aimAssist = false
+
+-- TABS
+local PlayerTab = Window:CreateTab("⚡ Movement", 4483362458)
+local VisualTab = Window:CreateTab("👁 Visuals", 4483362458)
+local MiscTab = Window:CreateTab("🛠 Misc", 4483362458)
+
+-- ===== BOOST LOOP =====
+game:GetService("RunService").RenderStepped:Connect(function()
+    local char = getChar()
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.UseJumpPower = true
+        hum.WalkSpeed = speed
+        hum.JumpPower = jump
+
+        if antiRagdoll then
+            hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+            hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+            hum:ChangeState(Enum.HumanoidStateType.Running)
+        end
+    end
+
+    -- Aim Assist (legit)
+    if aimAssist then
+        local closest = nil
+        local dist = math.huge
+
+        for _, plr in pairs(game.Players:GetPlayers()) do
+            if plr ~= Player and plr.Character and plr.Character:FindFirstChild("Head") then
+                local pos, visible = Camera:WorldToViewportPoint(plr.Character.Head.Position)
+                if visible then
+                    local mag = (Vector2.new(pos.X, pos.Y) - Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)).Magnitude
+                    if mag < dist then
+                        dist = mag
+                        closest = plr
+                    end
+                end
+            end
+        end
+
+        if closest then
+            Camera.CFrame = CFrame.new(Camera.CFrame.Position, closest.Character.Head.Position)
+        end
+    end
+end)
+
+-- ===== MOVEMENT =====
+PlayerTab:CreateSection("Boosts")
+
+PlayerTab:CreateSlider({
+    Name = "Speed",
+    Range = {16, 100},
+    Increment = 1,
+    CurrentValue = 16,
+    Callback = function(v) speed = v end
+})
+
+PlayerTab:CreateSlider({
+    Name = "Jump",
+    Range = {50, 150},
+    Increment = 5,
+    CurrentValue = 50,
+    Callback = function(v) jump = v end
+})
+
+-- ===== VISUAL =====
+VisualTab:CreateSection("ESP")
+
+VisualTab:CreateToggle({
+    Name = "Player ESP",
+    CurrentValue = false,
+    Callback = function(state)
+        espEnabled = state
+
+        for _, plr in pairs(game.Players:GetPlayers()) do
+            if plr ~= Player and plr.Character then
+                local existing = plr.Character:FindFirstChildOfClass("Highlight")
+                if state then
+                    if not existing then
+                        local h = Instance.new("Highlight")
+                        h.FillTransparency = 0.5
+                        h.Parent = plr.Character
+                    end
+                else
+                    if existing then existing:Destroy() end
+                end
+            end
+        end
+    end
+})
+
+-- ===== MISC =====
+MiscTab:CreateSection("Utilities")
+
+MiscTab:CreateToggle({
+    Name = "Anti Ragdoll",
+    CurrentValue = false,
+    Callback = function(v) antiRagdoll = v end
+})
+
+MiscTab:CreateToggle({
+    Name = "Aim Assist",
+    CurrentValue = false,
+    Callback = function(v) aimAssist = v end
+})
+
+MiscTab:CreateButton({
+    Name = "Low Graphics",
+    Callback = function()
+        for _, v in pairs(workspace:GetDescendants()) do
+            if v:IsA("BasePart") then
+                v.Material = Enum.Material.SmoothPlastic
+            elseif v:IsA("Decal") or v:IsA("Texture") then
+                v:Destroy()
+            end
+        end
